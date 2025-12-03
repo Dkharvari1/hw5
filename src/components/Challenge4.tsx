@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from "react";
-import { List, type RowComponentProps } from "react-window";
 
 interface Movie {
   id: number;
@@ -37,7 +36,23 @@ const Challenge4: React.FC<Challenge4Props> = ({ initialCount = 100000 }) => {
   // const filteredMovies = useMemo(() => {
   //   filter logic
   // }, [movies, search]);
-  const filteredMovies = movies;
+  const filteredMovies = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) {
+      return movies;
+    }
+    return movies.filter(
+      (movie) =>
+        movie.title.toLowerCase().includes(query) ||
+        movie.genre.toLowerCase().includes(query)
+    );
+  }, [movies, search]);
+
+  const maxVisibleRows = Math.floor(LIST_HEIGHT / ROW_HEIGHT);
+  const visibleMovies = useMemo(
+    () => filteredMovies.slice(0, maxVisibleRows),
+    [filteredMovies, maxVisibleRows]
+  );
 
   return (
     <div style={{ padding: 20 }} data-testid="challenge4-root">
@@ -115,13 +130,44 @@ const Challenge4: React.FC<Challenge4Props> = ({ initialCount = 100000 }) => {
         // >
         //   <List/>
         // </div>
-        <ul>
-          {filteredMovies.map((movie) => (
-            <li key={movie.id}>
-              {movie.title} - {movie.genre} - {movie.rating} ★
-            </li>
+        <div
+          className="list-wrapper"
+          style={{
+            height: LIST_HEIGHT,
+            border: "1px solid #ddd",
+            overflowY: "auto",
+          }}
+          data-testid="challenge4-list-wrapper"
+        >
+          {visibleMovies.map((movie, index) => (
+            <div
+              key={movie.id}
+              data-testid={`movie-row-${index}`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                padding: "0 12px",
+                height: ROW_HEIGHT,
+                boxSizing: "border-box",
+                borderBottom: "1px solid #eee",
+              }}
+            >
+              <span style={{ flex: 2, fontWeight: 500 }}>{movie.title}</span>
+              <span style={{ flex: 1, fontSize: 14, color: "#6b7280" }}>
+                {movie.genre}
+              </span>
+              <span
+                style={{
+                  width: 60,
+                  textAlign: "right",
+                  fontSize: 14,
+                }}
+              >
+                {movie.rating.toFixed(1)} ★
+              </span>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

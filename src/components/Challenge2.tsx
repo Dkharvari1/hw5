@@ -40,9 +40,29 @@ export default function Challenge2() {
   useEffect(() => {
     // Initialize the worker
     // Set up the message handler
+    const worker = new Worker(
+      new URL("../utils/worker.ts", import.meta.url),
+      { type: "module" }
+    );
+    workerRef.current = worker;
+
+    worker.onmessage = (
+      event: MessageEvent<{
+        count: number;
+        lastPrime: number;
+        duration: number;
+      }>
+    ) => {
+      const { count, lastPrime, duration } = event.data;
+      setResult({ count, lastPrime, duration });
+      setComputing(false);
+    };
 
     // Cleanup worker on unmount
-    return () => {};
+    return () => {
+      worker.terminate();
+      workerRef.current = null;
+    };
   }, []);
 
   const handleCompute = () => {
@@ -51,17 +71,11 @@ export default function Challenge2() {
     // Use the skeleton worker.ts in utils folder
 
     setComputing(true);
-    const startTime = performance.now();
+    setResult(null);
 
-    const result = countPrime(limit);
-
-    const endTime = performance.now();
-    setResult({
-      count: result.count,
-      lastPrime: result.lastPrime,
-      duration: endTime - startTime,
-    });
-    setComputing(false);
+    if (workerRef.current) {
+      workerRef.current.postMessage(limit);
+    }
   };
 
   return (
